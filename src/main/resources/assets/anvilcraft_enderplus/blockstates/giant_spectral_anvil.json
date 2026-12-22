@@ -1,10 +1,10 @@
 {
   "variants": {
     "cube=center": {
-      "model": "anvilcraft:block/giant_anvil"
+      "model": "anvilcraft_enderplus:block/giant_spectral_anvil"
     },
     "cube=corner": {
-      "model": "anvilcraft:block/giant_anvil_part"
+      "model": "anvilcraft_enderplus:block/giant_spectral_anvil_part"
     }
   }
 }

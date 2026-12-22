@@ -1,0 +1,11 @@
+{
+  "parent": "anvilcraft:block/giant_anvil",
+  "loader": "anvilcraft_enderplus:giant_spectral_anvil",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "side": "anvilcraft:block/spectral_anvil",
+    "top": "anvilcraft:block/spectral_anvil_top",
+    "bottom": "#top",
+    "particle": "anvilcraft:block/spectral_anvil"
+  }
+}

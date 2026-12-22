@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 巨型幻灵砧：3x3x3 巨型多方块砧，模型/材质直接复用巨型铁砧（anvilcraft:giant_anvil）。
+ * 巨型幻灵砧：3x3x3 巨型多方块砧，使用巨型铁砧模型与幻灵砧的半透明材质。
  *
  * <p>继承巨型铁砧的全部语义：铁砧 GUI 与铁砧配方、不可被活塞推动（与巨型铁砧相同，
  * pushReaction=BLOCK）、不可含水、落地铺 27 部件。区别：

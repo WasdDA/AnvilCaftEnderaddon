@@ -2,6 +2,7 @@ package dev.anvilcraft.enderplus.gametest;
 
 import dev.anvilcraft.enderplus.AnvilcraftEnderplus;
 import dev.anvilcraft.enderplus.init.AddonBlocks;
+import dev.anvilcraft.enderplus.init.AddonItems;
 import dev.anvilcraft.enderplus.init.blocks.giant_spectral_anvil.FallingGiantSpectralAnvilEntity;
 import dev.anvilcraft.enderplus.init.blocks.giant_spectral_anvil.GiantSpectralAnvilBlock;
 import dev.dubhe.anvilcraft.api.event.AnvilEvent;
@@ -17,6 +18,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -59,6 +62,22 @@ public class GiantSpectralAnvilGameTest {
             }
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "amulet_bridge")
+    public void breakingOuterPartDropsOneSpectralAnvil(GameTestHelper helper) {
+        placeGiantSpectralAnvil(helper, ANCHOR_REL);
+        BlockPos corner = ANCHOR_REL.offset(1, 2, 1);
+        helper.assertTrue(Items.DIAMOND_PICKAXE.getDefaultInstance().isCorrectToolForDrops(helper.getBlockState(corner)),
+            "The giant spectral anvil should be mineable with a pickaxe");
+        ServerLevel level = helper.getLevel();
+        level.destroyBlock(helper.absolutePos(corner), true);
+        AABB area = new AABB(helper.absolutePos(ANCHOR_REL.above())).inflate(1.0);
+        var drops = level.getEntitiesOfClass(ItemEntity.class, area);
+        helper.assertTrue(drops.size() == 1 && drops.getFirst().getItem().is(AddonItems.GIANT_SPECTRAL_ANVIL.get())
+                && drops.getFirst().getItem().getCount() == 1,
+            "Breaking an outer part should drop exactly one giant spectral anvil");
+        helper.succeed();
     }
 
     @GameTest(template = "amulet_bridge")
@@ -204,6 +223,10 @@ public class GiantSpectralAnvilGameTest {
                             + state.getValue(GiantSpectralAnvilBlock.HALF));
                         return;
                     }
+                    GiantAnvilCube cube = expected == Cube3x3PartHalf.MID_CENTER
+                        ? GiantAnvilCube.CENTER : GiantAnvilCube.CORNER;
+                    helper.assertTrue(state.getValue(GiantSpectralAnvilBlock.CUBE) == cube,
+                        "Only the middle part should render the full anvil model at " + rel);
                     if (Boolean.TRUE.equals(state.getValue(GiantSpectralAnvilBlock.POWERED))) {
                         helper.fail("Landed spectral parts must not be POWERED at " + rel);
                         return;

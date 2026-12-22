@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "anvilcraft_enderplus:giant_spectral_anvil",
+          "properties": { "half": "mid_center" }
+        },
+        { "condition": "minecraft:survives_explosion" }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "anvilcraft_enderplus:giant_spectral_anvil"
+        }
+      ]
+    }
+  ]
+}

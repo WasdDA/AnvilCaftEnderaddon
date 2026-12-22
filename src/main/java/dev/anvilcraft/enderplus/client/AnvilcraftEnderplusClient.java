@@ -15,6 +15,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
@@ -32,6 +33,11 @@ public class AnvilcraftEnderplusClient {
         AnvilcraftEnderplus.LOGGER.info("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());
         // 末影输电杆：与原版输电杆一致，持铁砧锤查看时显示电网信息 HUD tooltip
         HudTooltipManager.INSTANCE.registerBlockEntityTooltip(new EnderPoleTooltipProvider());
+    }
+
+    @SubscribeEvent
+    static void onRegisterGeometryLoaders(ModelEvent.RegisterGeometryLoaders event) {
+        event.register(AnvilcraftEnderplus.of("giant_spectral_anvil"), GiantSpectralAnvilModel.LOADER);
     }
 
     @SubscribeEvent

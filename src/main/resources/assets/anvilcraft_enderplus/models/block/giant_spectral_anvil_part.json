@@ -1,0 +1,6 @@
+{
+  "parent": "anvilcraft:block/giant_anvil_part",
+  "textures": {
+    "particle": "anvilcraft:block/spectral_anvil"
+  }
+}

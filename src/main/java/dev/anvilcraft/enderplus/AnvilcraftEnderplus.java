@@ -1,5 +1,6 @@
 package dev.anvilcraft.enderplus;
 
+import dev.anvilcraft.enderplus.gametest.AddonGameTests;
 import com.mojang.logging.LogUtils;
 import dev.anvilcraft.lib.v2.registrum.Registrum;
 import dev.anvilcraft.lib.v2.config.ConfigManager;
@@ -13,7 +14,7 @@ import dev.anvilcraft.enderplus.init.AddonItems;
 import dev.anvilcraft.enderplus.init.DataComponents;
 import dev.anvilcraft.enderplus.network.Packets;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.IEventBus;
@@ -38,6 +39,7 @@ public class AnvilcraftEnderplus {
         LOGGER.info("Ciallo～(∠・ω< )⌒★");
 
         AddonDatagen.init();
+        AddonGameTests.register(modEventBus);
         AddonAmulets.register(modEventBus);
         AddonItems.register(modEventBus);
         DataComponents.register(modEventBus);
@@ -58,7 +60,7 @@ public class AnvilcraftEnderplus {
     }
 
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == AddonItemGroups.ADDON_TAB.getKey()) {
+        if (event.getTabKey() == AddonItemGroups.ADDON_TAB.key()) {
             event.accept(AddonItems.Magnet);
             event.accept(AddonItems.POWER_BLOCK_ITEM);
             event.accept(AddonItems.ENDERPOLE_ITEM);
@@ -73,7 +75,7 @@ public class AnvilcraftEnderplus {
         // Do something when the server starts
     }
 
-    public static ResourceLocation of(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    public static Identifier of(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 }

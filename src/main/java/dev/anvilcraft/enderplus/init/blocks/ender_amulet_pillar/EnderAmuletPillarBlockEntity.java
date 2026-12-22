@@ -1,12 +1,13 @@
 package dev.anvilcraft.enderplus.init.blocks.ender_amulet_pillar;
 
+import net.minecraft.world.Containers;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.anvilcraft.enderplus.init.AddonBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -88,7 +89,7 @@ public class EnderAmuletPillarBlockEntity extends BlockEntity {
     private void sync() {
         this.setChanged();
         Level level = this.level;
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), Block.UPDATE_CLIENTS);
         }
     }
@@ -96,31 +97,28 @@ public class EnderAmuletPillarBlockEntity extends BlockEntity {
     // ==================== NBT 持久化 ====================
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.saveAdditional(tag, provider);
-        ListTag list = new ListTag();
+    protected void saveAdditional(ValueOutput tag) {
+        super.saveAdditional(tag);
+        var list = tag.childrenList(TAG_AMULETS);
         for (Map.Entry<Direction, List<ItemStack>> entry : this.amuletsBySide.entrySet()) {
             for (ItemStack stack : entry.getValue()) {
                 if (stack.isEmpty()) continue;
                 // saveOptional 对非空物品栈返回 CompoundTag
-                CompoundTag item = (CompoundTag) stack.saveOptional(provider);
+                ValueOutput item = list.addChild();
+                item.store(ItemStack.MAP_CODEC, stack);
                 item.putString(TAG_SIDE, entry.getKey().getName());
-                list.add(item);
             }
         }
-        tag.put(TAG_AMULETS, list);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.loadAdditional(tag, provider);
+    protected void loadAdditional(ValueInput tag) {
+        super.loadAdditional(tag);
         this.amuletsBySide.values().forEach(List::clear);
-        ListTag list = tag.getList(TAG_AMULETS, Tag.TAG_COMPOUND);
-        for (int i = 0; i < list.size(); i++) {
-            CompoundTag item = list.getCompound(i);
-            ItemStack stack = ItemStack.parseOptional(provider, item);
+        for (ValueInput item : tag.childrenListOrEmpty(TAG_AMULETS)) {
+            ItemStack stack = item.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY);
             if (stack.isEmpty()) continue;
-            Direction side = Direction.byName(item.getString(TAG_SIDE));
+            Direction side = Direction.byName(item.getStringOr(TAG_SIDE, ""));
             if (side == null || !side.getAxis().isHorizontal()) continue;
             List<ItemStack> sideList = this.amuletsBySide.get(side);
             if (sideList == null || sideList.size() >= CAPACITY_PER_SIDE) continue;
@@ -131,13 +129,19 @@ public class EnderAmuletPillarBlockEntity extends BlockEntity {
     // ==================== 客户端同步 ====================
 
     @Override
-    public @NotNull CompoundTag getUpdateTag(@NotNull HolderLookup.Provider provider) {
+    public @NotNull CompoundTag getUpdateTag(@NotNull HolderGetter.Provider provider) {
         return this.saveWithoutMetadata(provider);
     }
 
     @Override
-    public void handleUpdateTag(@NotNull CompoundTag tag, @NotNull HolderLookup.Provider provider) {
-        this.loadAdditional(tag, provider);
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (this.level == null) return;
+        for (List<ItemStack> side : this.amuletsBySide.values()) {
+            for (ItemStack stack : side) {
+                Containers.dropItemStack(this.level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
+            }
+        }
     }
 
     @Override

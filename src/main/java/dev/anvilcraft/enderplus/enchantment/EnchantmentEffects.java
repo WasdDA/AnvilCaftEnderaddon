@@ -30,7 +30,7 @@ public class EnchantmentEffects {
                         1,
                         EquipmentSlotGroup.FEET
                 )
-        ).build(DOUBLE_JUMP.location()));
+        ).build(DOUBLE_JUMP.identifier()));
 
         context.register(DOUBLE_WALK, Enchantment.enchantment(
                 Enchantment.definition(
@@ -41,6 +41,6 @@ public class EnchantmentEffects {
                         1,
                         EquipmentSlotGroup.LEGS
                 )
-        ).build(DOUBLE_WALK.location()));
+        ).build(DOUBLE_WALK.identifier()));
     }
 }

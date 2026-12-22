@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.Containers;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -20,7 +20,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
@@ -29,8 +28,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 
-import javax.annotation.Nullable;
-import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * 末影护符柱方块
@@ -43,7 +41,7 @@ public class EnderAmuletPillarBlock extends SimpleMultiPartBlock<Vertical2PartHa
 
     public static final EnumProperty<Vertical2PartHalf> PARTHALF =
             EnumProperty.create("half", Vertical2PartHalf.class); // 区分垂直方向的哪一段 (TOP/BOTTOM)
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING; // 护符悬挂朝向
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING; // 护符悬挂朝向
 
     public static final VoxelShape SHAPE_TOP = Shapes.or(
             Block.box(3, 0, 3, 13, 15, 13),
@@ -56,8 +54,8 @@ public class EnderAmuletPillarBlock extends SimpleMultiPartBlock<Vertical2PartHa
             Block.box(3, 1, 3, 13, 16, 13)
     );
 
-    public EnderAmuletPillarBlock() {
-        super(Properties.of()
+    public EnderAmuletPillarBlock(Properties properties) {
+        super(properties
                 .strength(2.0F)
                 .noOcclusion()
                 // 自发光：仅主部件（持有护符的底部段）满亮，避免整根柱子成为恒定光源
@@ -126,7 +124,7 @@ public class EnderAmuletPillarBlock extends SimpleMultiPartBlock<Vertical2PartHa
         boolean isHangAttempt = !player.isShiftKeyDown() && stack.has(ModComponents.AMULET);
 
         // 客户端：对这两种交互返回 SUCCESS，确保服务端收到交互数据包
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return (isRemoveAttempt || isHangAttempt) ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
 
@@ -140,10 +138,10 @@ public class EnderAmuletPillarBlock extends SimpleMultiPartBlock<Vertical2PartHa
                 if (index < 0) return InteractionResult.PASS;
                 ItemStack removed = be.removeAmulet(side, index);
                 if (removed.isEmpty()) return InteractionResult.PASS;
-                player.getInventory().placeItemBackInInventory(removed);
+                player.getInventory().placeItemBackInInventory(removed, Prediction.SERVER_ONLY);
                 player.playSound(SoundEvents.BUNDLE_REMOVE_ONE, 0.8F, 0.8F + level.getRandom().nextFloat() * 0.4F);
-                player.displayClientMessage(
-                    Component.translatable("message.anvilcraft_enderplus.talisman.removed"), true
+                player.sendOverlayMessage(
+                    Component.translatable("message.anvilcraft_enderplus.talisman.removed")
                 );
                 return InteractionResult.SUCCESS;
             }
@@ -153,13 +151,13 @@ public class EnderAmuletPillarBlock extends SimpleMultiPartBlock<Vertical2PartHa
                 if (be.tryHangAmulet(side, stack)) {
                     stack.shrink(1);
                     player.playSound(SoundEvents.BUNDLE_INSERT, 0.8F, 0.8F + level.getRandom().nextFloat() * 0.4F);
-                    player.displayClientMessage(
-                        Component.translatable("message.anvilcraft_enderplus.talisman.hung"), true
+                    player.sendOverlayMessage(
+                        Component.translatable("message.anvilcraft_enderplus.talisman.hung")
                     );
                     return InteractionResult.SUCCESS;
                 }
-                player.displayClientMessage(
-                    Component.translatable("message.anvilcraft_enderplus.talisman.full"), true
+                player.sendOverlayMessage(
+                    Component.translatable("message.anvilcraft_enderplus.talisman.full")
                 );
                 return InteractionResult.SUCCESS;
             }
@@ -173,25 +171,5 @@ public class EnderAmuletPillarBlock extends SimpleMultiPartBlock<Vertical2PartHa
         double slot = (EnderAmuletPillarBlockEntity.AMULET_Y_TOP - relY) / EnderAmuletPillarBlockEntity.AMULET_Y_SPACING;
         int index = (int) Math.round(slot);
         return index >= 0 && index < EnderAmuletPillarBlockEntity.CAPACITY_PER_SIDE ? index : -1;
-    }
-
-    // ==================== 破坏掉落 ====================
-
-    @Override
-    public void onRemove(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos pos, @NotNull BlockState newState, boolean movedByPiston) {
-        // 仅底部主部件持有护符，顶部段无需处理
-        if (state.getValue(PARTHALF) != Vertical2PartHalf.BOTTOM) return;
-        // 方块未被真正移除（如同方块状态刷新）时不掉落
-        if (state.is(newState.getBlock())) return;
-        if (level.getBlockEntity(pos) instanceof EnderAmuletPillarBlockEntity be) {
-            for (List<ItemStack> sideList : be.getAmuletsBySide().values()) {
-                for (ItemStack stack : sideList) {
-                    if (!stack.isEmpty()) {
-                        Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
-                    }
-                }
-            }
-        }
-        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 }

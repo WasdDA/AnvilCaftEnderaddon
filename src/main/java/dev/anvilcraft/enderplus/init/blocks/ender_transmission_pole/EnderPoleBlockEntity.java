@@ -9,17 +9,21 @@ import dev.dubhe.anvilcraft.api.power.IPowerStorage;
 import dev.dubhe.anvilcraft.api.power.PowerComponentType;
 import dev.dubhe.anvilcraft.api.power.PowerGrid;
 import dev.dubhe.anvilcraft.block.entity.AbstractTransmissionPoleBlockEntity;
+import dev.dubhe.anvilcraft.api.power.PowerComponentInfo;
 import dev.dubhe.anvilcraft.block.state.Vertical3PartHalf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -28,7 +32,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -90,6 +94,22 @@ public class EnderPoleBlockEntity extends AbstractTransmissionPoleBlockEntity
 
     public EnderPoleBlockEntity(BlockPos pos, BlockState blockState) {
         super(AddonBlocks.ENDER_POLE_ENTITY.get(), pos, blockState);
+    }
+
+    @Override
+    public boolean isHead(BlockState state) {
+        return state.getValue(EnderPoleBlock.PARTHALF) == Vertical3PartHalf.TOP;
+    }
+
+    @Override
+    public BlockPos getHeadPos(BlockPos bottom) {
+        return bottom.offset(Vertical3PartHalf.TOP.getOffset());
+    }
+
+    @Override
+    public PowerComponentInfo toPowerComponentInfo() {
+        return new PowerComponentInfo(this.getPos(), this.getInputPower(), this.getOutputPower(), 0, 0,
+            this.getRange(), this.getShape(), this.getComponentType());
     }
 
     // ==================== 电网成员 (IPowerComponent) ====================
@@ -300,21 +320,21 @@ public class EnderPoleBlockEntity extends AbstractTransmissionPoleBlockEntity
 
         Set<PoleChunkRef> needed = new HashSet<>();
         if (!this.links.isEmpty()) {
-            needed.add(new PoleChunkRef(serverLevel.dimension(), new ChunkPos(this.getBlockPos()).toLong()));
+            needed.add(new PoleChunkRef(serverLevel.dimension(), ChunkPos.containing(this.getBlockPos()).pack()));
         }
         for (Link link : this.links) {
-            needed.add(new PoleChunkRef(link.dimension(), new ChunkPos(link.pos()).toLong()));
+            needed.add(new PoleChunkRef(link.dimension(), ChunkPos.containing(link.pos()).pack()));
         }
 
         for (PoleChunkRef ref : needed) {
             if (this.forcedChunks.add(ref)) {
-                EnderPoleChunkLoader.force(server, ref.dimension(), new ChunkPos(ref.chunkPos()));
+                EnderPoleChunkLoader.force(server, ref.dimension(), ChunkPos.unpack(ref.chunkPos()));
             }
         }
         for (PoleChunkRef ref : new ArrayList<>(this.forcedChunks)) {
             if (!needed.contains(ref)) {
                 this.forcedChunks.remove(ref);
-                EnderPoleChunkLoader.release(server, ref.dimension(), new ChunkPos(ref.chunkPos()));
+                EnderPoleChunkLoader.release(server, ref.dimension(), ChunkPos.unpack(ref.chunkPos()));
             }
         }
     }
@@ -352,7 +372,7 @@ public class EnderPoleBlockEntity extends AbstractTransmissionPoleBlockEntity
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider provider) {
         return this.saveWithoutMetadata(provider);
     }
 
@@ -364,34 +384,27 @@ public class EnderPoleBlockEntity extends AbstractTransmissionPoleBlockEntity
     // ==================== NBT 持久化 ====================
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.saveAdditional(tag, provider);
-        ListTag list = new ListTag();
+    protected void saveAdditional(ValueOutput tag) {
+        super.saveAdditional(tag);
+        var list = tag.childrenList(TAG_LINKS);
         for (Link link : this.links) {
-            CompoundTag c = new CompoundTag();
-            c.putString("dimension", link.dimension().location().toString());
-            c.putInt("x", link.pos().getX());
-            c.putInt("y", link.pos().getY());
-            c.putInt("z", link.pos().getZ());
-            list.add(c);
+            ValueOutput c = list.addChild();
+            c.store("dimension", net.minecraft.resources.ResourceKey.codec(Registries.DIMENSION), link.dimension());
+            c.store("pos", BlockPos.CODEC, link.pos());
         }
-        tag.put(TAG_LINKS, list);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.loadAdditional(tag, provider);
+    protected void loadAdditional(ValueInput tag) {
+        super.loadAdditional(tag);
         this.links.clear();
         this.resetBridge();
-        ListTag list = tag.getList(TAG_LINKS, CompoundTag.TAG_COMPOUND);
-        for (int i = 0; i < list.size(); i++) {
-            CompoundTag c = list.getCompound(i);
-            ResourceKey<Level> dimension = ResourceKey.create(
-                Registries.DIMENSION, ResourceLocation.parse(c.getString("dimension"))
-            );
-            BlockPos pos = new BlockPos(c.getInt("x"), c.getInt("y"), c.getInt("z"));
-            this.links.add(new Link(dimension, pos));
+        for (ValueInput c : tag.childrenListOrEmpty(TAG_LINKS)) {
+            var dimension = c.read("dimension", net.minecraft.resources.ResourceKey.codec(Registries.DIMENSION)).orElse(null);
+            var pos = c.read("pos", BlockPos.CODEC).orElse(null);
+            if (dimension != null && pos != null) {
+                this.links.add(new Link(dimension, pos));
+            }
         }
-        // 区块强加载在 onLoad() 中按持久化的绑定恢复
     }
 }

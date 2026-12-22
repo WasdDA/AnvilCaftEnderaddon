@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Portal;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -58,7 +58,7 @@ public abstract class FallingGiantAnvilEntityMixin extends Entity {
     )
     private void anvilcraftEnderplus$teleportThroughEndPortal(CallbackInfo ci) {
         Level world = this.level();
-        if (world.isClientSide || !(world instanceof ServerLevel serverLevel)) return;
+        if (world.isClientSide() || !(world instanceof ServerLevel serverLevel)) return;
         if (this.isRemoved()) return;
         if (this.isOnPortalCooldown()) return;
         if (!this.canUsePortal(false)) return;
@@ -79,25 +79,25 @@ public abstract class FallingGiantAnvilEntityMixin extends Entity {
             if (!state.is(Blocks.END_PORTAL)) continue;
             if (!(state.getBlock() instanceof Portal portal)) continue;
 
-            DimensionTransition transition = portal.getPortalDestination(serverLevel, this, portalPos);
+            TeleportTransition transition = portal.getPortalDestination(serverLevel, this, portalPos);
             // 前置检查失败（目标维度不可达/不可跨维）不置冷却：不发布事件就不掷转化骰，
             // 每 tick 重试无害（如服务器正在加载目标维度）。只在真正发布过门事件后置冷却，
             // 防止实体在门格内停留多个 tick 时重复发布事件导致 20/40/40 被多次采样。
             if (transition == null) return;
             ServerLevel destination = transition.newLevel();
-            if (!serverLevel.getServer().isLevelEnabled(destination)) return;
+            if (!serverLevel.isAllowedToEnterPortal(destination)) return;
             if (destination.dimension() != serverLevel.dimension()
-                && !this.canChangeDimensions(serverLevel, destination)) {
+                && !this.canTeleport(serverLevel, destination)) {
                 return;
             }
             // 复刻 anvilcraft 的过门事件（概率转化监听器在此修改 blockState），随后真传。
             // 事件已发布即视为一次完整的过门尝试：置冷却避免重复采样。
             this.setPortalCooldown();
             EntityThroughPortalEvent event = new EntityThroughPortalEvent(
-                serverLevel, this, PortalType.END_PORTAL);
+                serverLevel, this, new PortalType(Blocks.END_PORTAL.builtInRegistryHolder().key().identifier()));
             if (NeoForge.EVENT_BUS.post(event).isCanceled()) return;
             // 触发真实跨维度传送，随后截断本 tick 剩余落地逻辑
-            this.changeDimension(transition);
+            this.teleport(transition);
             ci.cancel();
             return;
         }

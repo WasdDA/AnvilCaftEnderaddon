@@ -38,23 +38,23 @@ public final class EnderPoleChunkLoader {
     public static void force(MinecraftServer server, ResourceKey<Level> dimension, ChunkPos pos) {
         ServerLevel level = server.getLevel(dimension);
         if (level == null) return;
-        Ref ref = new Ref(dimension, pos.toLong());
+        Ref ref = new Ref(dimension, pos.pack());
         int n = FORCED.getOrDefault(ref, 0);
         if (n == 0) {
-            level.setChunkForced(pos.x, pos.z, true);
+            level.setChunkForced(pos.x(), pos.z(), true);
         }
         FORCED.put(ref, n + 1);
     }
 
     /** 释放 (dimension, chunkPos) 对应区块的一处引用；引用归零后取消强加载。 */
     public static void release(MinecraftServer server, ResourceKey<Level> dimension, ChunkPos pos) {
-        Ref ref = new Ref(dimension, pos.toLong());
+        Ref ref = new Ref(dimension, pos.pack());
         int n = FORCED.getOrDefault(ref, 0);
         if (n <= 1) {
             if (n == 1) {
                 ServerLevel level = server.getLevel(dimension);
                 if (level != null) {
-                    level.setChunkForced(pos.x, pos.z, false);
+                    level.setChunkForced(pos.x(), pos.z(), false);
                 }
             }
             FORCED.remove(ref);
@@ -69,8 +69,8 @@ public final class EnderPoleChunkLoader {
         for (Ref ref : FORCED.keySet()) {
             ServerLevel level = server.getLevel(ref.dimension());
             if (level == null) continue;
-            ChunkPos pos = new ChunkPos(ref.chunkPos());
-            level.setChunkForced(pos.x, pos.z, false);
+            ChunkPos pos = ChunkPos.unpack(ref.chunkPos());
+            level.setChunkForced(pos.x(), pos.z(), false);
         }
         FORCED.clear();
     }

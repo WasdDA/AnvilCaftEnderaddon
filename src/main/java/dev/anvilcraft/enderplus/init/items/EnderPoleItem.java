@@ -1,5 +1,6 @@
 package dev.anvilcraft.enderplus.init.items;
 
+import net.minecraft.world.item.component.TooltipDisplay;
 import dev.anvilcraft.enderplus.init.AddonBlocks;
 import dev.anvilcraft.enderplus.init.DataComponents;
 import dev.anvilcraft.enderplus.init.blocks.ender_transmission_pole.EnderPoleBlock;
@@ -11,7 +12,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -21,7 +21,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * 末影输电杆方块物品：既可用于正常放置，也负责跨维度绑定。
@@ -35,8 +35,8 @@ import java.util.List;
  */
 public class EnderPoleItem extends BlockItem {
 
-    public EnderPoleItem() {
-        super(AddonBlocks.ENDERPOLE.get(), new Item.Properties());
+    public EnderPoleItem(Item.Properties properties) {
+        super(AddonBlocks.ENDERPOLE.get(), properties);
     }
 
     @Override
@@ -48,7 +48,7 @@ public class EnderPoleItem extends BlockItem {
             // 非末影输电杆：正常放置方块
             return super.useOn(context);
         }
-        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (level.isClientSide()) return InteractionResult.SUCCESS;
         Player player = context.getPlayer();
         if (player == null) return InteractionResult.PASS;
         ItemStack stack = context.getItemInHand();
@@ -62,12 +62,11 @@ public class EnderPoleItem extends BlockItem {
             // 未记录：把当前杆记为绑定目标
             stack.set(DataComponents.ENDER_TARGET_DIMENSION, myDim);
             stack.set(DataComponents.ENDER_TARGET_POS, topPos);
-            player.displayClientMessage(
+            player.sendOverlayMessage(
                 Component.translatable(
                     "message.anvilcraft_enderplus.pole.bound",
                     topPos.getX(), topPos.getY(), topPos.getZ()
-                ),
-                true
+                )
             );
             return InteractionResult.SUCCESS;
         }
@@ -76,22 +75,22 @@ public class EnderPoleItem extends BlockItem {
         MinecraftServer server = level.getServer();
         Level targetLevel = server.getLevel(targetDim);
         if (targetLevel == null) {
-            player.displayClientMessage(
-                Component.translatable("message.anvilcraft_enderplus.pole.unknown_dimension"), true
+            player.sendOverlayMessage(
+                Component.translatable("message.anvilcraft_enderplus.pole.unknown_dimension")
             );
             return InteractionResult.SUCCESS;
         }
         BlockState targetState = targetLevel.getBlockState(targetPos);
         if (!targetState.is(AddonBlocks.ENDERPOLE.get())
             || targetState.getValue(EnderPoleBlock.PARTHALF) != Vertical3PartHalf.TOP) {
-            player.displayClientMessage(
-                Component.translatable("message.anvilcraft_enderplus.pole.invalid_target"), true
+            player.sendOverlayMessage(
+                Component.translatable("message.anvilcraft_enderplus.pole.invalid_target")
             );
             return InteractionResult.SUCCESS;
         }
         if (targetDim.equals(myDim) && targetPos.equals(topPos)) {
-            player.displayClientMessage(
-                Component.translatable("message.anvilcraft_enderplus.pole.self"), true
+            player.sendOverlayMessage(
+                Component.translatable("message.anvilcraft_enderplus.pole.self")
             );
             return InteractionResult.SUCCESS;
         }
@@ -101,34 +100,34 @@ public class EnderPoleItem extends BlockItem {
             // 物品保留绑定目标（可继续用于其它杆）
             localPole.setBound(targetDim, targetPos);
             targetPole.setBound(myDim, topPos);
-            player.displayClientMessage(
-                Component.translatable("message.anvilcraft_enderplus.pole.linked"), true
+            player.sendOverlayMessage(
+                Component.translatable("message.anvilcraft_enderplus.pole.linked")
             );
             return InteractionResult.SUCCESS;
         }
-        player.displayClientMessage(
-            Component.translatable("message.anvilcraft_enderplus.pole.invalid_target"), true
+        player.sendOverlayMessage(
+            Component.translatable("message.anvilcraft_enderplus.pole.invalid_target")
         );
         return InteractionResult.SUCCESS;
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (level.isClientSide) return InteractionResultHolder.success(stack);
+        if (level.isClientSide()) return InteractionResult.SUCCESS;
         // 潜行 + 右键空气 → 清除绑定目标
         if (player.isShiftKeyDown()) {
             if (stack.get(DataComponents.ENDER_TARGET_DIMENSION) != null
                 || stack.get(DataComponents.ENDER_TARGET_POS) != null) {
                 stack.remove(DataComponents.ENDER_TARGET_DIMENSION);
                 stack.remove(DataComponents.ENDER_TARGET_POS);
-                player.displayClientMessage(
-                    Component.translatable("message.anvilcraft_enderplus.pole.cleared"), true
+                player.sendOverlayMessage(
+                    Component.translatable("message.anvilcraft_enderplus.pole.cleared")
                 );
-                return InteractionResultHolder.success(stack);
+                return InteractionResult.SUCCESS;
             }
         }
-        return InteractionResultHolder.pass(stack);
+        return InteractionResult.PASS;
     }
 
     @Override
@@ -141,21 +140,21 @@ public class EnderPoleItem extends BlockItem {
     public void appendHoverText(
         ItemStack stack,
         TooltipContext context,
-        List<Component> tooltipComponents,
+        TooltipDisplay display, Consumer<Component> tooltipComponents,
         TooltipFlag tooltipFlag
     ) {
         ResourceKey<Level> dim = stack.get(DataComponents.ENDER_TARGET_DIMENSION);
         BlockPos pos = stack.get(DataComponents.ENDER_TARGET_POS);
         if (dim != null && pos != null) {
-            tooltipComponents.add(Component.translatable(
+            tooltipComponents.accept(Component.translatable(
                 "message.anvilcraft_enderplus.pole.tooltip",
-                pos.getX(), pos.getY(), pos.getZ(), dim.location().toString()
+                pos.getX(), pos.getY(), pos.getZ(), dim.identifier().toString()
             ));
         } else {
-            tooltipComponents.add(
+            tooltipComponents.accept(
                 Component.translatable("message.anvilcraft_enderplus.pole.tooltip_empty")
             );
         }
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+        super.appendHoverText(stack, context, display, tooltipComponents, tooltipFlag);
     }
 }

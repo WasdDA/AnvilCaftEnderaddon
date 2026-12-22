@@ -5,13 +5,13 @@ import dev.anvilcraft.enderplus.event.EventBus;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 public record DoubleWalkCooldownS2CPacket(long cooldownEndTime) implements CustomPacketPayload {
     public static final Type<DoubleWalkCooldownS2CPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(AnvilcraftEnderplus.MOD_ID, "double_walk_cooldown")
+            Identifier.fromNamespaceAndPath(AnvilcraftEnderplus.MOD_ID, "double_walk_cooldown")
     );
 
     public static final StreamCodec<FriendlyByteBuf, DoubleWalkCooldownS2CPacket> CODEC = StreamCodec.of(

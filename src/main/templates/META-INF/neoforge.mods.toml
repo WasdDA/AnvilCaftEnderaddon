@@ -75,7 +75,7 @@ side = "BOTH"
 [[dependencies."${mod_id}"]]
 modId = "anvilcraft"
 type = "required"
-versionRange = "[1.6.0,)"
+versionRange = "[1.6.1,)"
 ordering = "NONE"
 side = "BOTH"
 
@@ -83,7 +83,7 @@ side = "BOTH"
 [[dependencies."${mod_id}"]]
 modId = "curios"
 type = "optional"
-versionRange = "[9,)"
+versionRange = "[18.0.0-beta.2,)"
 ordering = "NONE"
 side = "BOTH"
 

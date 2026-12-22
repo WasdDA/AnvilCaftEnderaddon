@@ -3,7 +3,7 @@ package dev.anvilcraft.enderplus.init.blocks.giant_spectral_anvil;
 import com.google.common.collect.ImmutableList;
 import dev.anvilcraft.enderplus.init.AddonEntities;
 import dev.dubhe.anvilcraft.api.event.AnvilEvent;
-import dev.dubhe.anvilcraft.block.SpectralAnvilBlock;
+import dev.dubhe.anvilcraft.block.workstation.SpectralAnvilBlock;
 import dev.dubhe.anvilcraft.entity.FallingGiantAnvilEntity;
 import dev.dubhe.anvilcraft.init.ModSoundEvents;
 import dev.dubhe.anvilcraft.init.block.ModBlockTags;
@@ -12,7 +12,9 @@ import it.unimi.dsi.fastutil.floats.FloatArrays;
 import it.unimi.dsi.fastutil.floats.FloatSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
@@ -35,7 +37,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Unmodifiable;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -113,7 +115,7 @@ public class FallingGiantSpectralAnvilEntity extends FallingGiantAnvilEntity {
     }
 
     @Override
-    public float anvilcraft$getFallDistance() {
+    public double anvilcraft$getFallDistance() {
         return EQUIVALENT_FALL_DISTANCE;
     }
 
@@ -122,20 +124,16 @@ public class FallingGiantSpectralAnvilEntity extends FallingGiantAnvilEntity {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
+    protected void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putBoolean("Ghost", this.isGhostEntity);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
+    protected void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
         // 与 anvilcraft 幻灵一致：缺省视为幻灵（本实体只会以虚影身份存在）
-        if (compound.contains("Ghost")) {
-            this.isGhostEntity = compound.getBoolean("Ghost");
-        } else {
-            this.isGhostEntity = true;
-        }
+        this.isGhostEntity = compound.getBooleanOr("Ghost", true);
     }
 
     @Override
@@ -148,14 +146,14 @@ public class FallingGiantSpectralAnvilEntity extends FallingGiantAnvilEntity {
         this.applyGravity();
         this.move(MoverType.SELF, this.getDeltaMovement());
         this.handlePortal();
-        if (!this.level().isClientSide && this.isAlive()) {
+        if (this.level() instanceof ServerLevel level && this.isAlive()) {
             if (this.onGround()) {
-                this.land();
+                this.land(level);
                 return;
             }
             if (this.time > 100
-                && (this.blockPosition().getY() <= this.level().getMinBuildHeight()
-                || this.blockPosition().getY() > this.level().getMaxBuildHeight())
+                && (this.blockPosition().getY() <= this.level().getMinY()
+                || this.blockPosition().getY() > this.level().getMaxY())
                 || this.time > 600) {
                 // 掉出世界/超时清理（虚影不掉落物）
                 this.discard();
@@ -169,8 +167,7 @@ public class FallingGiantSpectralAnvilEntity extends FallingGiantAnvilEntity {
      * 虚影落地：等效 10 格巨型铁砧砸下。不铺块、不直接结算伤害，
      * 只触发事件链（anvilcraft 冲击监听按等效距离造成伤害）后消失。
      */
-    private void land() {
-        Level level = this.level();
+    private void land(ServerLevel level) {
         // 与真实巨型铁砧落地几何一致：主部件格 = 实体所在格，底层部件格 = 其下一格。
         BlockPos mainPos = this.blockPosition();
         BlockPos belowPos = mainPos.below();
@@ -193,7 +190,7 @@ public class FallingGiantSpectralAnvilEntity extends FallingGiantAnvilEntity {
             ModSoundEvents.GIANT_ANVIL_LAND.get(),
             SoundSource.BLOCKS,
             0.55F,
-            level.random.nextFloat() * 0.1F + 0.55F
+            level.getRandom().nextFloat() * 0.1F + 0.55F
         );
         this.discard();
     }

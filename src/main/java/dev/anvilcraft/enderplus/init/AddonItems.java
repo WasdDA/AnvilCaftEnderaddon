@@ -1,9 +1,10 @@
 package dev.anvilcraft.enderplus.init;
 
+import net.minecraft.world.item.component.TooltipDisplay;
 import dev.anvilcraft.enderplus.AnvilcraftEnderplus;
 import dev.anvilcraft.enderplus.init.items.EnderAmuletItem;
 import dev.anvilcraft.enderplus.init.items.EnderPoleItem;
-import dev.dubhe.anvilcraft.block.item.SimpleMultiPartBlockItem;
+import dev.dubhe.anvilcraft.item.block.SimpleMultiPartBlockItem;
 import dev.dubhe.anvilcraft.block.state.Cube3x3PartHalf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -20,7 +21,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-import java.util.List;
+import java.util.function.Consumer;
 import java.util.Objects;
 
 /**
@@ -37,12 +38,12 @@ public class AddonItems {
     // 核心行为：右键可以吸取世界上的铁砧，或者将内部存储的铁砧重新放回世界上
     // ==========================================
     public static DeferredItem<Item> Magnet =
-            ITEMS.register("magnet", () -> new Item(new Item.Properties().stacksTo(1)) {
+            ITEMS.registerItem("magnet", properties -> new Item(properties.stacksTo(1)) {
 
                 @Override
                 public InteractionResult useOn(UseOnContext context) {
                     // 仅在服务端且点击目标非空气方块时执行物理交互
-                    if (!context.getLevel().isClientSide && !context.getLevel().getBlockState(context.getClickedPos()).is(Blocks.AIR)) {
+                    if (!context.getLevel().isClientSide() && !context.getLevel().getBlockState(context.getClickedPos()).is(Blocks.AIR)) {
                         BlockState blockState = context.getLevel().getBlockState(context.getClickedPos());
                         ItemStack _This = context.getItemInHand();
                         // 从物品的 DataComponent 中获取当前存储的铁砧状态 (BlockState)
@@ -83,16 +84,16 @@ public class AddonItems {
                 }
 
                 @Override
-                public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+                public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                     // 动态本地化信息提示：根据磁铁内部是否装载铁砧，显示不同的 Hover 提示与具体的铁砧物品名称
                     if (stack.get(DataComponents.ANVIL_STATE) != null && !stack.get(DataComponents.ANVIL_STATE).is(Blocks.AIR)) {
-                        tooltipComponents.add(Component.translatable("item.anvilcraftenderplus.magnet.AVONtooltip").append(
+                        tooltipComponents.accept(Component.translatable("item.anvilcraftenderplus.magnet.AVONtooltip").append(
                                 Component.literal(stack.get(DataComponents.ANVIL_STATE).getBlock().asItem().toString())
                         ));
                     } else {
-                        tooltipComponents.add(Component.translatable("item.anvilcraftenderplus.magnet.AVOFFtooltip"));
+                        tooltipComponents.accept(Component.translatable("item.anvilcraftenderplus.magnet.AVOFFtooltip"));
                     }
-                    super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+                    super.appendHoverText(stack, context, display, tooltipComponents, tooltipFlag);
                 }
             });
 
@@ -101,7 +102,7 @@ public class AddonItems {
     // 核心行为：正常放置方块，并负责跨维度绑定（右键已放置的杆记录/链接目标）
     // ==========================================
     public static final DeferredItem<EnderPoleItem> ENDERPOLE_ITEM =
-            ITEMS.register("enderpole", EnderPoleItem::new);
+            ITEMS.registerItem("enderpole", EnderPoleItem::new);
 
     // ==========================================
     // 3. 基础能源方块物品 (POWER_BLOCK_ITEM)
@@ -123,18 +124,18 @@ public class AddonItems {
     // 潜行右键末影护符柱可把护符绑定到该柱子
     // ==========================================
     public static final DeferredItem<EnderAmuletItem> ENDER_AMULET =
-            ITEMS.register("ender_amulet", EnderAmuletItem::new);
+            ITEMS.registerItem("ender_amulet", EnderAmuletItem::new);
 
     // ==========================================
     // 6. 巨型幻灵砧物品 (GIANT_SPECTRAL_ANVIL)
     // 3x3x3 巨型多方块砧；放置语义与巨型铁砧一致（SimpleMultiPartBlockItem）
     // ==========================================
     public static final DeferredItem<BlockItem> GIANT_SPECTRAL_ANVIL =
-            ITEMS.register(
+            ITEMS.registerItem(
                 "giant_spectral_anvil",
-                () -> new SimpleMultiPartBlockItem<Cube3x3PartHalf>(
+                properties -> new SimpleMultiPartBlockItem<Cube3x3PartHalf>(
                     AddonBlocks.GIANT_SPECTRAL_ANVIL.get(),
-                    new Item.Properties().stacksTo(16)
+                    properties.useBlockDescriptionPrefix().stacksTo(16)
                 )
             );
 

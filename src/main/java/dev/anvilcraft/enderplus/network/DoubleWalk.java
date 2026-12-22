@@ -1,5 +1,6 @@
 package dev.anvilcraft.enderplus.network;
 
+import net.minecraft.world.entity.EquipmentSlot;
 import dev.anvilcraft.enderplus.AnvilcraftEnderplus;
 import dev.anvilcraft.enderplus.enchantment.EnchantmentEffects;
 import net.minecraft.core.Holder;
@@ -8,7 +9,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -23,7 +24,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public record DoubleWalk() implements CustomPacketPayload {
-    public static final Type<DoubleWalk> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AnvilcraftEnderplus.MOD_ID, "double_walk"));
+    public static final Type<DoubleWalk> TYPE = new Type<>(Identifier.fromNamespaceAndPath(AnvilcraftEnderplus.MOD_ID, "double_walk"));
     public static final StreamCodec<FriendlyByteBuf, DoubleWalk> CODEC = StreamCodec.unit(new DoubleWalk());
 
     // 服务端冷却追踪（玩家UUID → 最后一次使用时的游戏刻）
@@ -50,7 +51,7 @@ public record DoubleWalk() implements CustomPacketPayload {
             var enchantments = player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
             Holder<Enchantment> doubleWalk = enchantments.getOrThrow(EnchantmentEffects.DOUBLE_WALK);
 
-            ItemStack legs = player.getInventory().armor.get(1);
+            ItemStack legs = player.getItemBySlot(EquipmentSlot.LEGS);
             if (legs.isEmpty()) return;
             int level = legs.getEnchantmentLevel(doubleWalk);
             if (level <= 0) return;
@@ -109,17 +110,17 @@ public record DoubleWalk() implements CustomPacketPayload {
                 BlockPos blockPos = BlockPos.containing(checkPos);
                 BlockState blockState = player.level().getBlockState(blockPos);
 
-                if (blockState.isSolidRender(player.level(), blockPos)) {
+                if (blockState.isSolidRender()) {
                     // 尝试台阶跨越：仅当未抬升过且玩家仰视时
                     if (!steppedUp && pitch < 0) {
                         BlockPos abovePos = blockPos.above();
-                        if (!player.level().getBlockState(abovePos).isSolidRender(player.level(), abovePos)) {
+                        if (!player.level().getBlockState(abovePos).isSolidRender()) {
                             yStepUp = 1;
                             steppedUp = true;
                             // 用抬升后的 Y 重检当前步
                             Vec3 raisedPos = eyePos.add(step.x * i, step.y * i + yStepUp, step.z * i);
                             BlockPos raisedBP = BlockPos.containing(raisedPos);
-                            if (!player.level().getBlockState(raisedBP).isSolidRender(player.level(), raisedBP)) {
+                            if (!player.level().getBlockState(raisedBP).isSolidRender()) {
                                 continue;
                             }
                         }
@@ -138,7 +139,7 @@ public record DoubleWalk() implements CustomPacketPayload {
             BlockPos landingSearch = BlockPos.containing(targetPos.x, targetPos.y, targetPos.z);
             for (int y = 0; y < 5; y++) {
                 BlockPos below = landingSearch.below(y);
-                if (player.level().getBlockState(below).isSolidRender(player.level(), below)) {
+                if (player.level().getBlockState(below).isSolidRender()) {
                     targetPos = new Vec3(targetPos.x, below.getY() + 1, targetPos.z);
                     break;
                 }
@@ -147,8 +148,8 @@ public record DoubleWalk() implements CustomPacketPayload {
             // 检查目标位置是否安全（脚部和头部不能卡在方块里）
             BlockPos feetPos = BlockPos.containing(targetPos);
             BlockPos headPos = feetPos.above();
-            if (player.level().getBlockState(feetPos).isSolidRender(player.level(), feetPos) ||
-                player.level().getBlockState(headPos).isSolidRender(player.level(), headPos)) {
+            if (player.level().getBlockState(feetPos).isSolidRender() ||
+                player.level().getBlockState(headPos).isSolidRender()) {
                 return;
             }
 

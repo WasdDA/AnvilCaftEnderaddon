@@ -1,9 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": ["#  ", " X ", "  X"],
+  "pattern": [
+    "#  ",
+    " X ",
+    "  X"
+  ],
   "key": {
-    "#": { "item": "anvilcraft:hollow_magnet_block" },
-    "X": { "item": "minecraft:stick" }
+    "#": "anvilcraft:hollow_magnet_block",
+    "X": "minecraft:stick"
   },
-  "result": { "id": "anvilcraft_enderplus:magnet", "count": 1 }
+  "result": {
+    "id": "anvilcraft_enderplus:magnet",
+    "count": 1
+  }
 }

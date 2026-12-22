@@ -1,11 +1,18 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [" A ", "BCB", "DDD" ],
+  "pattern": [
+    " A ",
+    "BCB",
+    "DDD"
+  ],
   "key": {
-    "A": { "item": "anvilcraft:magnet_block" },
-    "B": { "item": "anvilcraft:induction_light" },
-    "C": { "item": "minecraft:anvil" },
-    "D": { "item": "anvilcraft:piezoelectric_crystal" }
+    "A": "anvilcraft:magnet_block",
+    "B": "anvilcraft:induction_light",
+    "C": "minecraft:anvil",
+    "D": "anvilcraft:piezoelectric_crystal"
   },
-  "result": { "id": "anvilcraft_enderplus:power_block", "count": 1 }
+  "result": {
+    "id": "anvilcraft_enderplus:power_block",
+    "count": 1
+  }
 }

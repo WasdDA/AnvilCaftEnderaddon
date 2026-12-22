@@ -4,7 +4,7 @@ import dev.anvilcraft.enderplus.AnvilcraftEnderplus;
 import dev.anvilcraft.enderplus.init.AddonBlocks;
 import dev.anvilcraft.enderplus.init.blocks.giant_spectral_anvil.GiantSpectralAnvilBlock;
 import dev.dubhe.anvilcraft.api.event.EntityThroughPortalEvent;
-import dev.dubhe.anvilcraft.api.portal.PortalType;
+import net.minecraft.world.level.block.Blocks;
 import dev.dubhe.anvilcraft.block.state.Cube3x3PartHalf;
 import dev.dubhe.anvilcraft.block.state.GiantAnvilCube;
 import dev.dubhe.anvilcraft.entity.FallingGiantAnvilEntity;
@@ -31,11 +31,11 @@ public class GiantSpectralPortalListener {
     public static void onThroughPortal(EntityThroughPortalEvent event) {
         if (!(event.getEntity() instanceof FallingGiantAnvilEntity entity)) return;
         if (entity.anvilcraft$isSpectral()) return;
-        if (event.getType() != PortalType.END_PORTAL) return;
+        if (event.getType().getPortal() != Blocks.END_PORTAL) return;
         if (!entity.blockState.is(ModBlocks.GIANT_ANVIL.get())) return;
         if (!(event.getLevel() instanceof ServerLevel level)) return;
 
-        float random = level.random.nextFloat();
+        float random = level.getRandom().nextFloat();
         if (random < 0.2F) {
             // 20%：变成巨型幻灵砧（主部件 MID_CENTER + 完整模型 CUBE=CENTER）
             entity.blockState = AddonBlocks.GIANT_SPECTRAL_ANVIL.get()

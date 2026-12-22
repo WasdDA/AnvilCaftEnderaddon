@@ -4,11 +4,6 @@ neoForge {
     // Access Transformers are automatically detected from this file (e.g. private FallingBlockEntity fields)
     accessTransformers = project.files('src/main/resources/META-INF/accesstransformer.cfg')
 
-    parchment {
-        mappingsVersion = project.parchment_mappings_version
-        minecraftVersion = project.parchment_minecraft_version
-    }
-
     var isJbr = System.getProperty('java.vm.vendor').contains('JetBrains')
 
     runs {
@@ -30,7 +25,7 @@ neoForge {
         }
 
         data {
-            data()
+            clientData()
             programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
         }
 

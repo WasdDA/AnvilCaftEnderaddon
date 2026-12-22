@@ -1,5 +1,6 @@
 package dev.anvilcraft.enderplus.network;
 
+import net.minecraft.world.entity.EquipmentSlot;
 import dev.anvilcraft.enderplus.AnvilcraftEnderplus;
 import dev.anvilcraft.enderplus.enchantment.EnchantmentEffects;
 import dev.anvilcraft.enderplus.init.DataComponents;
@@ -8,14 +9,14 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record DoubleJumpPacket() implements CustomPacketPayload {
-    public static final Type<DoubleJumpPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AnvilcraftEnderplus.MOD_ID, "double_jump"));
+    public static final Type<DoubleJumpPacket> TYPE = new Type<>(Identifier.fromNamespaceAndPath(AnvilcraftEnderplus.MOD_ID, "double_jump"));
     public static final StreamCodec<FriendlyByteBuf, DoubleJumpPacket> CODEC = StreamCodec.unit(new DoubleJumpPacket());
 
     @Override
@@ -30,7 +31,7 @@ public record DoubleJumpPacket() implements CustomPacketPayload {
             var enchantments = player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
             Holder<Enchantment> doubleJump = enchantments.getOrThrow(EnchantmentEffects.DOUBLE_JUMP);
 
-            ItemStack boots = player.getInventory().armor.getFirst();//获取靴子
+            ItemStack boots = player.getItemBySlot(EquipmentSlot.FEET);//获取靴子
             if (boots.isEmpty()) return;//确认靴子
             if (boots.getEnchantmentLevel(doubleJump) <= 0) return;//确认附魔
             Integer canJump = boots.get(DataComponents.DOUBLE_JUMP_LEFT.get());//确认剩余跳跃次数

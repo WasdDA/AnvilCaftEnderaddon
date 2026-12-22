@@ -1,6 +1,5 @@
 package dev.anvilcraft.enderplus.gametest;
 
-import dev.anvilcraft.enderplus.AnvilcraftEnderplus;
 import dev.anvilcraft.enderplus.init.AddonBlocks;
 import dev.anvilcraft.enderplus.init.AddonItems;
 import dev.anvilcraft.enderplus.init.blocks.giant_spectral_anvil.FallingGiantSpectralAnvilEntity;
@@ -8,14 +7,13 @@ import dev.anvilcraft.enderplus.init.blocks.giant_spectral_anvil.GiantSpectralAn
 import dev.dubhe.anvilcraft.api.event.AnvilEvent;
 import dev.dubhe.anvilcraft.api.event.EntityThroughPortalEvent;
 import dev.dubhe.anvilcraft.api.portal.PortalType;
-import dev.dubhe.anvilcraft.block.GiantAnvilBlock;
+import dev.dubhe.anvilcraft.block.workstation.GiantAnvilBlock;
 import dev.dubhe.anvilcraft.block.state.Cube3x3PartHalf;
 import dev.dubhe.anvilcraft.block.state.GiantAnvilCube;
 import dev.dubhe.anvilcraft.entity.FallingGiantAnvilEntity;
 import dev.dubhe.anvilcraft.init.block.ModBlocks;
 import dev.dubhe.anvilcraft.init.entity.ModEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -24,8 +22,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -44,14 +40,11 @@ import java.util.function.Consumer;
  *     <li>真实跨维度传送：真实巨砧实体穿过末地门后离开主世界（事件 + 移除 + 不落地）。</li>
  * </ol>
  */
-@GameTestHolder(AnvilcraftEnderplus.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class GiantSpectralAnvilGameTest {
 
     /** 测试模板内的锚格（BOTTOM_CENTER）相对坐标。 */
     private static final BlockPos ANCHOR_REL = new BlockPos(1, 0, 1);
 
-    @GameTest(template = "amulet_bridge")
     public void staysFloatingWithoutSupportOrLevitation(GameTestHelper helper) {
         placeGiantSpectralAnvil(helper, ANCHOR_REL);
         // 无磁铁/环，下方也无支撑：等待多个轮询周期后结构必须原封不动
@@ -64,7 +57,6 @@ public class GiantSpectralAnvilGameTest {
         });
     }
 
-    @GameTest(template = "amulet_bridge")
     public void breakingOuterPartDropsOneSpectralAnvil(GameTestHelper helper) {
         placeGiantSpectralAnvil(helper, ANCHOR_REL);
         BlockPos corner = ANCHOR_REL.offset(1, 2, 1);
@@ -80,7 +72,6 @@ public class GiantSpectralAnvilGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "amulet_bridge")
     public void magnetLevitationReleasesGhostOnDemagnetize(GameTestHelper helper) {
         // 铺平台（y=-1，3x3 石）接住虚影，再铺砧（y=0..2）
         placePlatform(helper);
@@ -137,7 +128,6 @@ public class GiantSpectralAnvilGameTest {
         });
     }
 
-    @GameTest(template = "amulet_bridge")
     public void portalConversionDistribution(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         int spectral = 0;
@@ -150,7 +140,7 @@ public class GiantSpectralAnvilGameTest {
             entity.blockState = ModBlocks.GIANT_ANVIL.get().defaultBlockState()
                 .setValue(GiantAnvilBlock.HALF, Cube3x3PartHalf.MID_CENTER)
                 .setValue(GiantAnvilBlock.CUBE, GiantAnvilCube.CENTER);
-            NeoForge.EVENT_BUS.post(new EntityThroughPortalEvent(level, entity, PortalType.END_PORTAL));
+            NeoForge.EVENT_BUS.post(new EntityThroughPortalEvent(level, entity, new PortalType(Blocks.END_PORTAL.builtInRegistryHolder().key().identifier())));
             // anvilcraft 默认监听器随后执行：非豁免会覆盖成 END_DUST。
             if (entity.blockState.is(AddonBlocks.GIANT_SPECTRAL_ANVIL.get())) {
                 spectral++;
@@ -178,7 +168,6 @@ public class GiantSpectralAnvilGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "amulet_bridge")
     public void spectralAnvilLandPlacesFullStructure(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         // 实体落点：锚格 y=0 处铺 3x3 石平台（支撑 27 块结构）
@@ -237,7 +226,6 @@ public class GiantSpectralAnvilGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "amulet_bridge")
     public void giantAnvilTeleportsThroughEndPortal(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         // 末地传送门方块：实体（3x3 盒，makeBoundingBox 以 position.y-1 为盒底、
@@ -311,7 +299,7 @@ public class GiantSpectralAnvilGameTest {
             BlockPos portalAbs = helper.absolutePos(new BlockPos(1, 2, 1));
             helper.fail("Giant anvil entity not removed after manual ticks (pos=" + entity.blockPosition()
                 + " y=" + entity.getY()
-                + " level=" + entity.level().dimension().location()
+                + " level=" + entity.level().dimension().identifier()
                 + " portalEvents=" + portalEventCount.get()
                 + " portalAt=" + level.getBlockState(portalAbs)
                 + " bbox=" + entity.getBoundingBox() + ")");

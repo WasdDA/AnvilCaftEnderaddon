@@ -10,22 +10,21 @@ import dev.dubhe.anvilcraft.api.amulet.def.IAmuletDefinition;
 import dev.dubhe.anvilcraft.init.item.ModItems;
 import dev.dubhe.anvilcraft.init.registry.ModRegistryKeys;
 import dev.dubhe.anvilcraft.recipe.JewelCraftingRecipe;
-import dev.dubhe.anvilcraft.recipe.anvil.cache.RecipeCaches;
+import dev.dubhe.anvilcraft.init.recipe.ModRecipeTypes;
+import dev.dubhe.anvilcraft.recipe.sync.RecipesRecord;
 import net.minecraft.core.Holder;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Objects;
@@ -37,26 +36,22 @@ import java.util.UUID;
  * 2) 抽奖概率 100% 时抽奖必然授予护符，且持有护符后概率归零（全物品栏扫描）；
  * 3) 珠宝加工台配方缓存包含末影护符复制配方。
  */
-@GameTestHolder(AnvilcraftEnderplus.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class EnderAmuletAcquisitionGameTest {
 
     private static final ResourceKey<IAmuletDefinition> ENDER_DEF_KEY =
         ResourceKey.create(ModRegistryKeys.AMULET_DEF, AnvilcraftEnderplus.of("ender"));
 
-    @GameTest(template = "amulet_bridge")
     public void endermanDamageMatchesEnderDefinition(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = mockPlayer(level);
         List<Holder.Reference<IAmuletDefinition>> defs =
             AmuletManager.get(level.registryAccess()).getDefinitionMatchedDamage(player, endermanDamageSource(level));
         helper.assertTrue(
-            defs.stream().anyMatch(def -> def.getKey().equals(ENDER_DEF_KEY)),
+            defs.stream().anyMatch(def -> def.key().equals(ENDER_DEF_KEY)),
             "Enderman damage should match the anvilcraft_enderplus:ender amulet definition");
         helper.succeed();
     }
 
-    @GameTest(template = "amulet_bridge")
     public void raffleGrantsEnderAmuletAtHundredPercent(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = mockPlayer(level);
@@ -82,7 +77,6 @@ public class EnderAmuletAcquisitionGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "amulet_bridge")
     public void raffleProbabilityZeroWhenAmuletInMainInventory(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = mockPlayer(level);
@@ -94,30 +88,31 @@ public class EnderAmuletAcquisitionGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "amulet_bridge")
     public void jewelCraftingRecipeCachedForEnderAmulet(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         RecipeHolder<JewelCraftingRecipe> holder =
-            RecipeCaches.getJewelRecipeByResult(new ItemStack(AddonItems.ENDER_AMULET.get()));
+            RecipesRecord.getRecipes(level).byType(ModRecipeTypes.JEWEL_CRAFTING.get()).stream()
+                        .filter(entry -> entry.value().result().is(AddonItems.ENDER_AMULET.get()))
+                        .findFirst().orElse(null);
         helper.assertTrue(holder != null, "Jewel crafting recipe for the ender amulet should be cached");
         JewelCraftingRecipe recipe = holder.value();
         helper.assertTrue(
-            recipe.result.is(AddonItems.ENDER_AMULET.get()),
+            recipe.result().is(AddonItems.ENDER_AMULET.get()),
             "Recipe result should be the ender amulet");
         helper.assertTrue(
-            recipe.ingredients.size() == 2,
+            recipe.ingredients().size() == 2,
             "Recipe should have exactly two ingredients");
         helper.assertTrue(
-            recipe.ingredients.get(0).test(new ItemStack(ModItems.SILVER_INGOT.get())),
+            recipe.ingredients().get(0).test(new ItemStack(ModItems.SILVER_INGOT.get())),
             "First ingredient should be silver ingot");
         helper.assertTrue(
-            recipe.ingredients.get(1).test(new ItemStack(Items.ENDER_EYE)),
+            recipe.ingredients().get(1).test(new ItemStack(Items.ENDER_EYE)),
             "Second ingredient should be ender eye");
         helper.succeed();
     }
 
     private static boolean hasEnderAmuletInInventory(ServerPlayer player) {
-        for (ItemStack stack : player.getInventory().items) {
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             if (stack.getItem() instanceof EnderAmuletItem) {
                 return true;
             }
@@ -131,7 +126,7 @@ public class EnderAmuletAcquisitionGameTest {
 
     /** 创建一个未加入世界的末影人作为伤害来源（mobAttack 只需一个 LivingEntity 引用其类型）。 */
     private static DamageSource endermanDamageSource(ServerLevel level) {
-        EnderMan enderman = EntityType.ENDERMAN.create(level);
+        Enderman enderman = EntityTypes.ENDERMAN.create(level, EntitySpawnReason.COMMAND);
         Objects.requireNonNull(enderman, "Failed to create an Enderman for the damage source");
         return level.damageSources().mobAttack(enderman);
     }

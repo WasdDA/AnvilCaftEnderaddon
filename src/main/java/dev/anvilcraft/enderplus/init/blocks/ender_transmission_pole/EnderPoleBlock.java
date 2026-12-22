@@ -1,5 +1,6 @@
 package dev.anvilcraft.enderplus.init.blocks.ender_transmission_pole;
 
+import net.minecraft.world.level.redstone.Orientation;
 import dev.anvilcraft.enderplus.init.AddonBlocks;
 import dev.dubhe.anvilcraft.api.IHasMultiBlock;
 import dev.dubhe.anvilcraft.api.hammer.IHammerRemovable;
@@ -51,8 +52,8 @@ public class EnderPoleBlock extends SimpleMultiPartBlock<Vertical3PartHalf>
     public static final VoxelShape SHAPE_MID = Block.box(6, 0, 6, 10, 16, 10);
     public static final VoxelShape SHAPE_BOT = Shapes.or(Block.box(3, 4, 3, 13, 10, 13), Block.box(0, 0, 0, 16, 4, 16), Block.box(6, 10, 6, 10, 16, 10));
 
-    public EnderPoleBlock() {
-        super(Properties.of()
+    public EnderPoleBlock(Properties properties) {
+        super(properties
                 .strength(2.0F)
                 .noOcclusion()
                 // 动态发光：仅顶段通电且未过载时满亮，过载时低亮，其余不发光
@@ -132,7 +133,7 @@ public class EnderPoleBlock extends SimpleMultiPartBlock<Vertical3PartHalf>
 
     @Override
     public @Nullable <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, @NotNull BlockState state, @NotNull BlockEntityType<T> blockEntityType) {
-        if (level.isClientSide) return null; // 过滤客户端，只在服务端注册 tick 逻辑
+        if (level.isClientSide()) return null; // 过滤客户端，只在服务端注册 tick 逻辑
         return (level1, pos, state1, blockEntity) -> {
             if (blockEntity instanceof EnderPoleBlockEntity poleEntity) {
                 poleEntity.tick(level1, pos); // 每 tick 执行方块实体的具体业务
@@ -141,8 +142,8 @@ public class EnderPoleBlock extends SimpleMultiPartBlock<Vertical3PartHalf>
     }
 
     @Override
-    protected void neighborChanged(@NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull Block neighborBlock, @NotNull BlockPos neighborPos, boolean movedByPiston) {
-        if (level.isClientSide) return;
+    protected void neighborChanged(@NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
+        if (level.isClientSide()) return;
         // 限制：仅由电线杆的“底部段”来响应邻近方块的红石信号更新
         if (state.getValue(PARTHALF) != Vertical3PartHalf.BOTTOM) return;
 
@@ -182,13 +183,13 @@ public class EnderPoleBlock extends SimpleMultiPartBlock<Vertical3PartHalf>
     ) {
         boolean isUnbindAttempt = player.isShiftKeyDown() && player.getItemInHand(hand).isEmpty();
         // 客户端：潜行+空手视为"已消费"，确保服务器收到交互数据包
-        if (level.isClientSide) return isUnbindAttempt ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        if (level.isClientSide()) return isUnbindAttempt ? InteractionResult.SUCCESS : InteractionResult.PASS;
         if (!isUnbindAttempt) return InteractionResult.PASS;
         BlockPos topPos = this.getMainPartPos(pos, state).above(2);
         if (level.getBlockEntity(topPos) instanceof EnderPoleBlockEntity pole && pole.isBound()) {
             pole.unbind();
-            player.displayClientMessage(
-                Component.translatable("message.anvilcraft_enderplus.pole.unbound"), true
+            player.sendOverlayMessage(
+                Component.translatable("message.anvilcraft_enderplus.pole.unbound")
             );
             return InteractionResult.SUCCESS;
         }
@@ -202,7 +203,7 @@ public class EnderPoleBlock extends SimpleMultiPartBlock<Vertical3PartHalf>
         @NotNull BlockState state,
         @NotNull Player player
     ) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             this.onRemove(level, pos, state);
         }
         return super.playerWillDestroy(level, pos, state, player);

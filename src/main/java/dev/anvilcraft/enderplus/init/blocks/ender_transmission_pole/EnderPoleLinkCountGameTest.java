@@ -1,14 +1,10 @@
 package dev.anvilcraft.enderplus.init.blocks.ender_transmission_pole;
 
-import dev.anvilcraft.enderplus.AnvilcraftEnderplus;
 import dev.anvilcraft.enderplus.init.AddonBlocks;
 import dev.dubhe.anvilcraft.block.state.Vertical3PartHalf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Ender pole connection-count GameTest.
@@ -19,11 +15,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * <p>
  * This drives the connection hint shown in the ender pole HUD tooltip.
  */
-@GameTestHolder(AnvilcraftEnderplus.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class EnderPoleLinkCountGameTest {
 
-    @GameTest(template = "amulet_bridge")
     public void linkCountReflectsBoundPoles(GameTestHelper helper) {
         var level = helper.getLevel();
         BlockState top = AddonBlocks.ENDERPOLE.get().defaultBlockState()

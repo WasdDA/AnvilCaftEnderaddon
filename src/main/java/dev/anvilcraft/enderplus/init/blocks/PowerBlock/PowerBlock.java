@@ -11,8 +11,8 @@ import org.jetbrains.annotations.NotNull;
 
 
 public class PowerBlock extends Block implements EntityBlock {
-    public PowerBlock() {
-        super(BlockBehaviour.Properties.of()        // 基础的方块属性
+    public PowerBlock(Properties properties) {
+        super(properties        // 基础的方块属性
                 .strength(3.0F)          // 硬度
                 .requiresCorrectToolForDrops()
                 .noOcclusion()

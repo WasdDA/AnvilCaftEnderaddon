@@ -1,18 +1,18 @@
 [versions]
-minecraft = "1.21.1"
-neoForge = "21.1.235"
-anvillib = "2.0.1+snapshot.748"
-anvilcraft = "1.6.1+build.3249"
-anvillibConfig = "2.0.1+snapshot.748"
-curios = "9.5.1+1.21.1"
-modDevGradle = "2.0.78"
-lombok = "8.7.1"
+minecraft = "26.4.1"
+neoForge = "26.4.1.3-beta"
+anvillib = "2.0.1+snapshot.756"
+anvilcraft = "1.6.1+build.3256"
+anvillibConfig = "2.0.1+snapshot.756"
+curios = "18.0.0-beta.2+26.4"
+modDevGradle = "2.0.151"
+lombok = "9.2.0"
 
 [libraries]
-anvillib = { group = "dev.anvilcraft.lib", name = "anvillib-neoforge-1.21.1", version.ref = "anvillib" }
-anvillibRegistrum = { group = "dev.anvilcraft.lib", name = "anvillib-registrum-neoforge-1.21.1", version.ref = "anvillib" }
-anvilcraft = { group = "dev.dubhe", name = "anvilcraft-neoforge-1.21.1", version.ref = "anvilcraft" }
-anvillibConfig = { group = "dev.anvilcraft.lib", name = "anvillib-config-neoforge-1.21.1", version.ref = "anvillibConfig" }
+anvillib = { group = "dev.anvilcraft.lib", name = "anvillib-neoforge-26.4", version.ref = "anvillib" }
+anvillibRegistrum = { group = "dev.anvilcraft.lib", name = "anvillib-registrum-neoforge-26.4", version.ref = "anvillib" }
+anvilcraft = { group = "dev.dubhe", name = "anvilcraft-neoforge-26.4.1", version.ref = "anvilcraft" }
+anvillibConfig = { group = "dev.anvilcraft.lib", name = "anvillib-config-neoforge-26.4", version.ref = "anvillibConfig" }
 curios = { group = "top.theillusivec4.curios", name = "curios-neoforge", version.ref = "curios" }
 
 [plugins]

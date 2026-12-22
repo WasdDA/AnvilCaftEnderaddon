@@ -70,9 +70,9 @@ public class EnderAmuletEventHandler {
         boolean chunkLoad = AnvilcraftEnderplus.CONFIG.crossDimensionChunkLoad;
         Set<ChunkRef> needed = new HashSet<>();
         for (PillarRef pillar : pillars.values()) {
-            ServerLevel level = player.server.getLevel(pillar.dimension());
+            ServerLevel level = player.level().getServer().getLevel(pillar.dimension());
             if (level == null) continue;
-            ChunkRef chunkRef = new ChunkRef(pillar.dimension(), new ChunkPos(pillar.pos()));
+            ChunkRef chunkRef = new ChunkRef(pillar.dimension(), ChunkPos.containing(pillar.pos()));
             needed.add(chunkRef);
             if (chunkLoad) {
                 forceChunk(player, level, chunkRef);
@@ -92,7 +92,7 @@ public class EnderAmuletEventHandler {
     @SubscribeEvent
     public static void onFindFromInventory(AmuletEvent.Find event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        for (ItemStack stack : player.getInventory().items) {
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             if (stack.getItem() instanceof EnderAmuletItem) {
                 event.provide(stack.copy());
             }
@@ -102,7 +102,7 @@ public class EnderAmuletEventHandler {
     @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        releaseAll(player.server, player.getUUID());
+        releaseAll(player.level().getServer(), player.getUUID());
         DoubleWalk.removePlayer(player.getUUID());
     }
 
@@ -116,7 +116,7 @@ public class EnderAmuletEventHandler {
         ResourceKey<Level> dim = stack.get(DataComponents.AMULET_BOUND_DIMENSION);
         BlockPos pos = stack.get(DataComponents.AMULET_BOUND_POS);
         if (dim == null || pos == null) return;
-        pillars.putIfAbsent(dim.location().toString() + "|" + pos.asLong(), new PillarRef(dim, pos));
+        pillars.putIfAbsent(dim.identifier().toString() + "|" + pos.asLong(), new PillarRef(dim, pos));
     }
 
     private static void providePillarCharms(AmuletEvent.Find event, Level level, BlockPos pos) {
@@ -132,7 +132,7 @@ public class EnderAmuletEventHandler {
 
     private static void forceChunk(ServerPlayer player, ServerLevel level, ChunkRef ref) {
         if (FORCED_CHUNKS.computeIfAbsent(player.getUUID(), key -> new HashSet<>()).add(ref)) {
-            level.setChunkForced(ref.pos().x, ref.pos().z, true);
+            level.setChunkForced(ref.pos().x(), ref.pos().z(), true);
         }
     }
 
@@ -141,7 +141,7 @@ public class EnderAmuletEventHandler {
         if (owned == null) return;
         owned.removeIf(ref -> {
             if (chunkLoadEnabled && needed.contains(ref)) return false;
-            releaseChunk(player.server, ref);
+            releaseChunk(player.level().getServer(), ref);
             return true;
         });
     }
@@ -160,7 +160,7 @@ public class EnderAmuletEventHandler {
     private static void releaseChunk(MinecraftServer server, ChunkRef ref) {
         ServerLevel level = server.getLevel(ref.dimension());
         if (level != null) {
-            level.setChunkForced(ref.pos().x, ref.pos().z, false);
+            level.setChunkForced(ref.pos().x(), ref.pos().z(), false);
         }
     }
 }

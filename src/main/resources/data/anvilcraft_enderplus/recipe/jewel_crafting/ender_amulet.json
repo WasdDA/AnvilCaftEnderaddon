@@ -1,12 +1,8 @@
 {
   "type": "anvilcraft:jewel_crafting",
   "ingredients": [
-    {
-      "item": "anvilcraft:silver_ingot"
-    },
-    {
-      "item": "minecraft:ender_eye"
-    }
+    "anvilcraft:silver_ingot",
+    "minecraft:ender_eye"
   ],
   "result": {
     "count": 1,

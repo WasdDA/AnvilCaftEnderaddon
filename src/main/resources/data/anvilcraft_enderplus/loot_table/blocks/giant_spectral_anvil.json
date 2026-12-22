@@ -5,11 +5,8 @@
       "rolls": 1,
       "conditions": [
         {
-          "condition": "minecraft:block_state_property",
-          "block": "anvilcraft_enderplus:giant_spectral_anvil",
-          "properties": { "half": "mid_center" }
-        },
-        { "condition": "minecraft:survives_explosion" }
+          "condition": "minecraft:survives_explosion"
+        }
       ],
       "entries": [
         {

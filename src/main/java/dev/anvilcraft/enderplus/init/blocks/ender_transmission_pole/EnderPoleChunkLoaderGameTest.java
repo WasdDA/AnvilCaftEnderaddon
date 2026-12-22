@@ -1,14 +1,10 @@
 package dev.anvilcraft.enderplus.init.blocks.ender_transmission_pole;
 
-import dev.anvilcraft.enderplus.AnvilcraftEnderplus;
 import dev.anvilcraft.enderplus.init.AddonBlocks;
 import dev.dubhe.anvilcraft.block.state.Vertical3PartHalf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Cross-dimension power bridge chunk force-load GameTest.
@@ -20,11 +16,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * {@link EnderPoleBlockEntity#setBound}, inflating the refcount and permanently
  * force-loading chunks (a memory/CPU leak).
  */
-@GameTestHolder(AnvilcraftEnderplus.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class EnderPoleChunkLoaderGameTest {
 
-    @GameTest(template = "amulet_bridge")
     public void multiplyBoundUnbindReleasesAllChunkForces(GameTestHelper helper) {
         var level = helper.getLevel();
         BlockState top = AddonBlocks.ENDERPOLE.get().defaultBlockState()

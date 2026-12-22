@@ -2,11 +2,8 @@ package dev.anvilcraft.enderplus.client;
 
 import dev.anvilcraft.enderplus.AnvilcraftEnderplus;
 import dev.anvilcraft.enderplus.client.tooltip.EnderPoleTooltipProvider;
-import dev.anvilcraft.enderplus.init.AddonBlocks;
-import dev.anvilcraft.enderplus.init.AddonEntities;
 import dev.dubhe.anvilcraft.api.tooltip.HudTooltipManager;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.FallingBlockRenderer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -14,8 +11,6 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
@@ -35,22 +30,4 @@ public class AnvilcraftEnderplusClient {
         HudTooltipManager.INSTANCE.registerBlockEntityTooltip(new EnderPoleTooltipProvider());
     }
 
-    @SubscribeEvent
-    static void onRegisterGeometryLoaders(ModelEvent.RegisterGeometryLoaders event) {
-        event.register(AnvilcraftEnderplus.of("giant_spectral_anvil"), GiantSpectralAnvilModel.LOADER);
-    }
-
-    @SubscribeEvent
-    static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        // 末影护符柱：渲染挂在柱子上的护符
-        event.registerBlockEntityRenderer(
-            AddonBlocks.ENDER_AMULET_PILLAR_ENTITY.get(),
-            EnderAmuletPillarBlockEntityRenderer::new
-        );
-        // 巨型幻灵砧虚影：与巨型铁砧一致，使用原版下落方块渲染器
-        event.registerEntityRenderer(
-            AddonEntities.FALLING_GIANT_SPECTRAL_ANVIL.get(),
-            FallingBlockRenderer::new
-        );
-    }
 }

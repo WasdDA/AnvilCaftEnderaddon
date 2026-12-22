@@ -1,5 +1,6 @@
 package dev.anvilcraft.enderplus.init;
 
+import net.minecraft.resources.ResourceKey;
 import dev.anvilcraft.enderplus.AnvilcraftEnderplus;
 import dev.anvilcraft.enderplus.init.blocks.giant_spectral_anvil.FallingGiantSpectralAnvilEntity;
 import net.minecraft.core.registries.Registries;
@@ -17,14 +18,14 @@ public class AddonEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<FallingGiantSpectralAnvilEntity>>
             FALLING_GIANT_SPECTRAL_ANVIL = ENTITY_TYPES.register(
                 "falling_giant_spectral_anvil",
-                () -> EntityType.Builder.<FallingGiantSpectralAnvilEntity>of(
+                id -> EntityType.Builder.<FallingGiantSpectralAnvilEntity>of(
                         FallingGiantSpectralAnvilEntity::new,
                         MobCategory.MISC
                     )
                     .sized(0.98F, 0.98F)
                     .clientTrackingRange(80)
                     .updateInterval(1)
-                    .build("falling_giant_spectral_anvil")
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, id))
             );
 
     public static void register(IEventBus modEventBus) {

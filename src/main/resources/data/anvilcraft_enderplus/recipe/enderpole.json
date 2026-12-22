@@ -6,9 +6,12 @@
     " C "
   ],
   "key": {
-    "A": { "item": "minecraft:ender_eye" },
-    "B": { "item": "anvilcraft:remote_transmission_pole" },
-    "C": { "item": "minecraft:obsidian" }
+    "A": "minecraft:ender_eye",
+    "B": "anvilcraft:remote_transmission_pole",
+    "C": "minecraft:obsidian"
   },
-  "result": { "id": "anvilcraft_enderplus:enderpole", "count": 1 }
+  "result": {
+    "id": "anvilcraft_enderplus:enderpole",
+    "count": 1
+  }
 }

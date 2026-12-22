@@ -8,11 +8,10 @@ import dev.anvilcraft.enderplus.init.blocks.ender_amulet_pillar.EnderAmuletPilla
 import dev.anvilcraft.enderplus.init.blocks.ender_transmission_pole.EnderPoleBlock;
 import dev.anvilcraft.enderplus.init.blocks.ender_transmission_pole.EnderPoleBlockEntity;
 import dev.anvilcraft.enderplus.init.blocks.giant_spectral_anvil.GiantSpectralAnvilBlock;
-import dev.dubhe.anvilcraft.block.GiantAnvilBlock;
+import dev.dubhe.anvilcraft.init.block.ModBlockSoundSets;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
@@ -30,41 +29,42 @@ public class AddonBlocks {
 
     // 3. 注册方块
     public static final DeferredHolder<Block, PowerBlock> POWER_BLOCK =
-            BLOCKS.register("power_block", PowerBlock::new);
+            BLOCKS.registerBlock("power_block", PowerBlock::new);
 
     public static final DeferredHolder<Block, EnderPoleBlock> ENDERPOLE =
-            BLOCKS.register("ender_pole", EnderPoleBlock::new);
+            BLOCKS.registerBlock("ender_pole", EnderPoleBlock::new);
 
     public static final DeferredHolder<Block, EnderAmuletPillarBlock> ENDER_AMULET_PILLAR =
-            BLOCKS.register("ender_amulet_pillar", EnderAmuletPillarBlock::new);
+            BLOCKS.registerBlock("ender_amulet_pillar", EnderAmuletPillarBlock::new);
 
     /** 巨型幻灵砧：属性与巨型铁砧一致（含 pushReaction=BLOCK——与巨型铁砧相同，均不可被活塞推动）。 */
     public static final DeferredHolder<Block, GiantSpectralAnvilBlock> GIANT_SPECTRAL_ANVIL =
-            BLOCKS.register(
+            BLOCKS.registerBlock(
                 "giant_spectral_anvil",
-                () -> new GiantSpectralAnvilBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.ANVIL)
+                GiantSpectralAnvilBlock::new,
+                () -> BlockBehaviour.Properties.ofFullCopy(Blocks.ANVIL)
                     .noOcclusion()
                     .isValidSpawn(Blocks::never)
                     .strength(4.0F)
-                    .sound(GiantAnvilBlock.SOUND_TYPE)
+                    .sound(ModBlockSoundSets.GIANT_ANVIL)
                     .explosionResistance(1200)
-                    .isViewBlocking((state, level, pos) -> false))
+                    .isViewBlocking((state, level, pos, box) -> false)
             );
 
     // 4. 注册对应的方块实体
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PowerBlockEntity>> APOWER_BE =
             BLOCK_ENTITIES.register("power_block_entity", () ->
-                    BlockEntityType.Builder.of(PowerBlockEntity::new, POWER_BLOCK.get()).build(null)
+                    new BlockEntityType<>(PowerBlockEntity::new, POWER_BLOCK.get())
             );
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EnderPoleBlockEntity>> ENDER_POLE_ENTITY =
             BLOCK_ENTITIES.register("ender_pole_entity", () ->
-                    BlockEntityType.Builder.of(EnderPoleBlockEntity::new, ENDERPOLE.get()).build(null)
+                    new BlockEntityType<>(EnderPoleBlockEntity::new, ENDERPOLE.get())
             );
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EnderAmuletPillarBlockEntity>> ENDER_AMULET_PILLAR_ENTITY =
             BLOCK_ENTITIES.register("ender_amulet_pillar_entity", () ->
-                    BlockEntityType.Builder.of(EnderAmuletPillarBlockEntity::new, ENDER_AMULET_PILLAR.get()).build(null)
+                    new BlockEntityType<>(EnderAmuletPillarBlockEntity::new, ENDER_AMULET_PILLAR.get())
             );
 
     // 5. 核心：总线事件绑定，必须绑定你自己的 BLOCKS 和 BLOCK_ENTITIES

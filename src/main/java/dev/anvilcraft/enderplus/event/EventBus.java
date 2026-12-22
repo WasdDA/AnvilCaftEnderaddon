@@ -1,5 +1,6 @@
 package dev.anvilcraft.enderplus.event;
 
+import net.minecraft.world.entity.EquipmentSlot;
 import dev.anvilcraft.enderplus.client.KeyBindings;
 import dev.anvilcraft.enderplus.enchantment.EnchantmentEffects;
 import dev.anvilcraft.enderplus.init.DataComponents;
@@ -17,7 +18,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 @EventBusSubscriber(value = Dist.CLIENT)
 public class EventBus {
@@ -58,8 +59,8 @@ public class EventBus {
         LocalPlayer player = mc.player;//玩家
         if (player == null) return;//如果不存在玩家，直接取消
         ensureHolders();
-        ItemStack boots = player.getInventory().armor.get(0);//获取靴子
-        ItemStack legs = player.getInventory().armor.get(1);//获取护腿
+        ItemStack boots = player.getItemBySlot(EquipmentSlot.FEET);//获取靴子
+        ItemStack legs = player.getItemBySlot(EquipmentSlot.LEGS);//获取护腿
         Integer canJump = boots.get(DataComponents.DOUBLE_JUMP_LEFT.get());//获取剩余跳跃次数
 
         boolean isJumpDown = mc.options.keyJump.isDown();//获取空格键的状态
@@ -86,9 +87,8 @@ public class EventBus {
         if (doubleWalkCooldownEnd > 0 && gameTime <= doubleWalkCooldownEnd + COOLDOWN_DISPLAY_EXTRA) {
             long remaining = doubleWalkCooldownEnd - gameTime;
             float remainingSeconds = Math.max(0, remaining) / 20.0f;
-            player.displayClientMessage(
-                    Component.translatable("cooldown.anvilcraftenderplus.blink", String.format("%.1f", remainingSeconds)),
-                    true
+            player.sendOverlayMessage(
+                    Component.translatable("cooldown.anvilcraftenderplus.blink", String.format("%.1f", remainingSeconds))
             );
         } else if (doubleWalkCooldownEnd > 0) {
             doubleWalkCooldownEnd = 0; // 冷却显示结束，清除状态
@@ -115,7 +115,7 @@ public class EventBus {
                     boots.set(DataComponents.DOUBLE_JUMP_LEFT.get(), canJump - 1);
 
                     //通知服务端
-                    PacketDistributor.sendToServer(new DoubleJumpPacket());
+                    ClientPacketDistributor.sendToServer(new DoubleJumpPacket());
                 }
             }
         }
@@ -128,7 +128,7 @@ public class EventBus {
                 // 数量不足或为空时，重置剩余跳跃次数（每级一次）并通知服务端
                 if (canJump == null || canJump != target) {
                     boots.set(DataComponents.DOUBLE_JUMP_LEFT.get(), target);
-                    PacketDistributor.sendToServer(new ResetDoubleJumpPacket());
+                    ClientPacketDistributor.sendToServer(new ResetDoubleJumpPacket());
                 }
             }
         }
@@ -148,7 +148,7 @@ public class EventBus {
                 }
 
                 // 发送闪现数据包到服务端，由服务端管理冷却
-                PacketDistributor.sendToServer(new DoubleWalk());
+                ClientPacketDistributor.sendToServer(new DoubleWalk());
             }
         }
     }

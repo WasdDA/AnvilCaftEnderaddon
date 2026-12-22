@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import java.util.List;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -112,6 +113,22 @@ public class GiantSpectralAnvilBlock extends GiantAnvilBlock {
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        // AbstractMultiPartBlock removes the main part after an outer part is broken and
+        // asks it for drops as part of the neighbour update. The outer part has already
+        // produced the item, so suppress that cascading main-part drop. A direct break
+        // of the main part still sees the complete structure and produces one item.
+        if (isMainPart(state)) {
+            var origin = params.getOptionalParameter(LootContextParams.ORIGIN);
+            if (origin != null) {
+                BlockPos mainPos = BlockPos.containing(origin);
+                BlockPos anchor = anchorPos(mainPos, state);
+                for (Cube3x3PartHalf part : getParts()) {
+                    if (!params.getLevel().getBlockState(anchor.offset(part.getOffset())).is(this)) {
+                        return List.of();
+                    }
+                }
+            }
+        }
         return List.of(new ItemStack(this.asItem()));
     }
 

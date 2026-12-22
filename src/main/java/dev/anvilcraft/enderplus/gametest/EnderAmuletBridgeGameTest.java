@@ -17,7 +17,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -25,6 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import top.theillusivec4.curios.api.CuriosApi;
@@ -51,7 +51,7 @@ public class EnderAmuletBridgeGameTest {
         ServerPlayer player = mockPlayer(level);
         player.setItemInHand(InteractionHand.MAIN_HAND, boundAmulet(level.dimension(), bottomAbs));
         helper.assertTrue(
-                AmuletManager.get(level.registryAccess()).hasAmuletInInventory(player, ModAmulets.RUBY),
+                hasRubyEffects(player),
                 "Bound Ender Amulet in main hand should grant the pillar's hung ruby amulet effect");
         helper.succeed();
     }
@@ -63,7 +63,7 @@ public class EnderAmuletBridgeGameTest {
         ServerPlayer player = mockPlayer(level);
         player.setItemInHand(InteractionHand.OFF_HAND, boundAmulet(level.dimension(), bottomAbs));
         helper.assertTrue(
-                AmuletManager.get(level.registryAccess()).hasAmuletInInventory(player, ModAmulets.RUBY),
+                hasRubyEffects(player),
                 "Bound Ender Amulet in off hand should grant the pillar's hung ruby amulet effect");
         helper.succeed();
     }
@@ -75,7 +75,7 @@ public class EnderAmuletBridgeGameTest {
         ServerPlayer player = mockPlayer(level);
         player.getInventory().setItem(9, boundAmulet(level.dimension(), bottomAbs));
         helper.assertTrue(
-                !AmuletManager.get(level.registryAccess()).hasAmuletInInventory(player, ModAmulets.RUBY),
+                !hasRubyEffects(player),
                 "Bound Ender Amulet in the main inventory should NOT grant the pillar's charms");
         helper.succeed();
     }
@@ -86,7 +86,7 @@ public class EnderAmuletBridgeGameTest {
         ServerPlayer player = mockPlayer(level);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AddonItems.ENDER_AMULET.get()));
         helper.assertTrue(
-                !AmuletManager.get(level.registryAccess()).hasAmuletInInventory(player, ModAmulets.RUBY),
+                !hasRubyEffects(player),
                 "Unbound Ender Amulet should not grant any pillar charms");
         helper.succeed();
     }
@@ -104,7 +104,7 @@ public class EnderAmuletBridgeGameTest {
                         && amulet.get(DataComponents.AMULET_BOUND_POS) == null,
                 "Right-click on air should clear the amulet's binding");
         helper.assertTrue(
-                !AmuletManager.get(level.registryAccess()).hasAmuletInInventory(player, ModAmulets.RUBY),
+                !hasRubyEffects(player),
                 "Unbound amulet should no longer grant the pillar's charms");
         helper.succeed();
     }
@@ -130,7 +130,7 @@ public class EnderAmuletBridgeGameTest {
         }
         inventory.get().setEquippedCurio("charm", 0, boundAmulet(level.dimension(), bottomAbs));
         helper.assertTrue(
-                AmuletManager.get(level.registryAccess()).hasAmuletInInventory(player, ModAmulets.RUBY),
+                hasRubyEffects(player),
                 "Bound Ender Amulet in a Curios charm slot should grant the pillar's hung ruby amulet effect");
         helper.succeed();
     }
@@ -158,7 +158,7 @@ public class EnderAmuletBridgeGameTest {
         player.setItemInHand(InteractionHand.MAIN_HAND, boundAmulet(Level.END, endPos));
 
         helper.assertTrue(
-                AmuletManager.get(level.registryAccess()).hasAmuletInInventory(player, ModAmulets.RUBY),
+                hasRubyEffects(player),
                 "Bound amulet should grant the pillar's charms across dimensions");
         helper.assertTrue(
                 end.getForcedChunks().contains(ChunkPos.asLong(endPos)),
@@ -182,6 +182,11 @@ public class EnderAmuletBridgeGameTest {
         return bottomAbs;
     }
 
+    private static boolean hasRubyEffects(ServerPlayer player) {
+        var active = AmuletManager.get(player.registryAccess()).getActiveEffects(player);
+        return active != null && active.keySet().containsAll(ModAmulets.RUBY.get().getFlattenEffects());
+    }
+
     private static ItemStack boundAmulet(ResourceKey<Level> dimension, BlockPos pos) {
         ItemStack amulet = new ItemStack(AddonItems.ENDER_AMULET.get());
         amulet.set(DataComponents.AMULET_BOUND_DIMENSION, dimension);
@@ -189,18 +194,8 @@ public class EnderAmuletBridgeGameTest {
         return amulet;
     }
 
-    /**
-     * 直接构造一个不登入世界的 ServerPlayer。
-     * 不使用 {@link GameTestHelper#makeMockServerPlayerInLevel()}：它会走
-     * {@link net.minecraft.server.players.PlayerList#placeNewPlayer} 完整登录流程，
-     * AnvilCraft 会向该模拟玩家发送 gravity_sources_sync 数据包而崩溃。
-     */
+    // 护符查询会同步口袋物品栏，FakePlayer 提供了可接收同步包的模拟连接。
     private static ServerPlayer mockPlayer(ServerLevel level) {
-        return new ServerPlayer(
-                level.getServer(),
-                level,
-                new GameProfile(UUID.randomUUID(), "test-mock-player"),
-                ClientInformation.createDefault()
-        );
+        return new FakePlayer(level, new GameProfile(UUID.randomUUID(), "test-amulet"));
     }
 }

@@ -2,6 +2,7 @@ package dev.anvilcraft.enderplus.gametest;
 
 import com.mojang.authlib.GameProfile;
 import dev.anvilcraft.enderplus.AnvilcraftEnderplus;
+import dev.anvilcraft.enderplus.init.AddonAmulets;
 import dev.anvilcraft.enderplus.init.AddonItems;
 import dev.anvilcraft.enderplus.init.items.EnderAmuletItem;
 import dev.dubhe.anvilcraft.api.amulet.AmuletManager;
@@ -13,20 +14,16 @@ import dev.dubhe.anvilcraft.recipe.anvil.cache.RecipeCaches;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
-import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -63,10 +60,12 @@ public class EnderAmuletAcquisitionGameTest {
     public void raffleGrantsEnderAmuletAtHundredPercent(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = mockPlayer(level);
-        attachStubConnection(player);
         AmuletManager manager = AmuletManager.get(level.registryAccess());
         Holder.Reference<IAmuletDefinition> enderDef = enderDef(level);
 
+        helper.assertTrue(
+            manager.getAmulet(enderDef.value().create()) == AddonAmulets.ENDER.get(),
+            "The raffle reward should resolve to the registered ender amulet");
         manager.setRaffleProbability(player, enderDef, 100);
         helper.assertTrue(
             manager.getRaffleProbability(player, enderDef) == 100,
@@ -137,26 +136,8 @@ public class EnderAmuletAcquisitionGameTest {
         return level.damageSources().mobAttack(enderman);
     }
 
-    /** 与 EnderAmuletBridgeGameTest 相同的 mock 玩家构造：不登入，避免 AnvilCraft 同步崩溃。 */
+    // 护符查询会同步口袋物品栏，FakePlayer 提供了可接收同步包的模拟连接。
     private static ServerPlayer mockPlayer(ServerLevel level) {
-        return new ServerPlayer(
-            level.getServer(),
-            level,
-            new GameProfile(UUID.randomUUID(), "test-ender-acquire"),
-            ClientInformation.createDefault());
-    }
-
-    /**
-     * 抽奖成功路径会调用 {@link net.minecraft.world.entity.player.Inventory#placeItemBackInInventory}
-     * 并向玩家连接发送槽位同步包；mock 玩家没有 connection，这里挂一个未连接的
-     * {@link ServerGamePacketListenerImpl}，其 {@code send} 只会把包排入 pendingActions，不会崩溃。
-     */
-    private static void attachStubConnection(ServerPlayer player) {
-        player.connection = new ServerGamePacketListenerImpl(
-            player.server,
-            new Connection(PacketFlow.SERVERBOUND),
-            player,
-            CommonListenerCookie.createInitial(player.getGameProfile(), false)
-        );
+        return new FakePlayer(level, new GameProfile(UUID.randomUUID(), "test-amulet"));
     }
 }

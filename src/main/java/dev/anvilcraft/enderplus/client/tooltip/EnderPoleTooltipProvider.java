@@ -6,8 +6,6 @@ import dev.dubhe.anvilcraft.api.power.PowerComponentInfo;
 import dev.dubhe.anvilcraft.api.power.SimplePowerGrid;
 import dev.dubhe.anvilcraft.api.tooltip.impl.PowerComponentTooltipProvider;
 import dev.dubhe.anvilcraft.api.tooltip.providers.ITooltipProvider;
-import dev.dubhe.anvilcraft.client.AnvilCraftClient;
-import dev.dubhe.anvilcraft.util.CompatUtil;
 import dev.dubhe.anvilcraft.util.UnitUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -45,10 +43,6 @@ public class EnderPoleTooltipProvider extends ITooltipProvider.BlockEntityToolti
         BlockPos mainPartPos = ((EnderPoleBlock) state.getBlock())
             .getMainPartPos(entity.getBlockPos(), state);
         BlockPos topPos = mainPartPos.above(2);
-
-        if (CompatUtil.HAS_JADE.get() && AnvilCraftClient.CONFIG.doNotShowTooltipWhenJadePresent) {
-            return List.of();
-        }
 
         // 本杆当前连接的其它末影输电杆数量（0 表示未连接）
         int linkCount = 0;

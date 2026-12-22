@@ -1,5 +1,6 @@
 package dev.anvilcraft.enderplus.init.items;
 
+import dev.anvilcraft.enderplus.init.AddonAmulets;
 import dev.anvilcraft.enderplus.init.AddonBlocks;
 import dev.anvilcraft.enderplus.init.DataComponents;
 import dev.dubhe.anvilcraft.init.item.ModComponents;
@@ -33,7 +34,7 @@ public class EnderAmuletItem extends Item {
 
     public EnderAmuletItem() {
         super(new Item.Properties().stacksTo(1)
-                .component(ModComponents.AMULET, EnderAmulet.INSTANCE));
+                .component(ModComponents.AMULET, AddonAmulets.ENDER.getKey()));
     }
 
     @Override

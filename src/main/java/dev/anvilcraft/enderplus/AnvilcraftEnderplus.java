@@ -5,7 +5,7 @@ import dev.anvilcraft.lib.v2.registrum.Registrum;
 import dev.anvilcraft.lib.v2.config.ConfigManager;
 import dev.anvilcraft.enderplus.data.AddonDatagen;
 import dev.anvilcraft.enderplus.enchantment.EnchantmentEffects;
-import dev.anvilcraft.enderplus.init.AddonAmuletTypes;
+import dev.anvilcraft.enderplus.init.AddonAmulets;
 import dev.anvilcraft.enderplus.init.AddonBlocks;
 import dev.anvilcraft.enderplus.init.AddonEntities;
 import dev.anvilcraft.enderplus.init.AddonItemGroups;
@@ -38,7 +38,7 @@ public class AnvilcraftEnderplus {
         LOGGER.info("Ciallo～(∠・ω< )⌒★");
 
         AddonDatagen.init();
-        AddonAmuletTypes.register(modEventBus);
+        AddonAmulets.register(modEventBus);
         AddonItems.register(modEventBus);
         DataComponents.register(modEventBus);
         Packets.init(modEventBus);

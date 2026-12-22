@@ -55,7 +55,7 @@ public class EnderAmuletEventHandler {
 
     @SubscribeEvent
     public static void onFind(AmuletEvent.Find event) {
-        if (!(event.getPlayer() instanceof ServerPlayer player)) return;
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         Map<String, PillarRef> pillars = new LinkedHashMap<>();
         List<ItemStack> sources = new ArrayList<>();
         sources.add(player.getMainHandItem());
@@ -91,7 +91,7 @@ public class EnderAmuletEventHandler {
      */
     @SubscribeEvent
     public static void onFindFromInventory(AmuletEvent.Find event) {
-        if (!(event.getPlayer() instanceof ServerPlayer player)) return;
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         for (ItemStack stack : player.getInventory().items) {
             if (stack.getItem() instanceof EnderAmuletItem) {
                 event.provide(stack.copy());
